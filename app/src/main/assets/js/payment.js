@@ -39,6 +39,11 @@ function e24RenderPaymentPage() {
   const customers = Array.isArray(db && db.customers) ? db.customers : [];
   const transactions = Array.isArray(db && db.transactions) ? db.transactions : [];
   function getCustomerDue(customer) {
+    if (typeof window.customerTotals === "function") {
+      const totals = window.customerTotals(customer.id);
+      if (totals && Number.isFinite(Number(totals.due)))
+        return Math.max(0, Number(totals.due));
+    }
     const customerTransactions = transactions.filter(function (tx) {
       return String(tx.customerId) === String(customer.id);
     });

@@ -121,7 +121,7 @@ function e24RenderPaymentPage() {
       nameElement.textContent = String(customer.name || "নাম নেই");
     if (phoneElement)
       phoneElement.textContent = String(customer.phone || "মোবাইল নম্বর নেই");
-    if (dueElement) dueElement.textContent = "বকেয়া পরিমাণ: " + moneyText;
+    if (dueElement) dueElement.textContent = "বকেয়ার পরিমাণ: " + moneyText;
   } else {
     const amountInput = document.getElementById("e24-payment-amount");
     const amountHint = document.getElementById("e24-payment-amount-hint");
@@ -135,7 +135,7 @@ function e24RenderPaymentPage() {
       amountHint.textContent = "পেমেন্ট করতে উপরের তালিকা থেকে গ্রাহক নির্বাচন করুন।";
     if (nameElement) nameElement.textContent = "গ্রাহক নির্বাচন করা হয়নি";
     if (phoneElement) phoneElement.textContent = "তালিকা থেকে গ্রাহক নির্বাচন করুন";
-    if (dueElement) dueElement.textContent = "বকেয়া পরিমাণ: ৳ ০";
+    if (dueElement) dueElement.textContent = "বকেয়ার পরিমাণ: ৳ ০";
   }
   const paymentAction = document.getElementById("e24-payment-submit");
   if (paymentAction) paymentAction.disabled = !customer;

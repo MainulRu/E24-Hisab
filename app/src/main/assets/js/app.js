@@ -952,6 +952,12 @@ function printLedger() {
         filteringCustomers = true;
         customerSelect.dispatchEvent(new Event("change"));
         filteringCustomers = false;
+        // Show filtered customer suggestions immediately while searching.
+        if (matches.length && typeof customerSelect.showPicker === "function") {
+          try { customerSelect.showPicker(); } catch (_) { customerSelect.focus(); }
+        } else {
+          customerSelect.focus();
+        }
       });
       customerSelect.addEventListener("change", () => {
         if (!filteringCustomers) customerSearch.value = "";

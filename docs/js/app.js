@@ -824,7 +824,14 @@ function printLedger() {
     const p = document.getElementById("page-4");
     if (!p) return;
     const isSale = db.txType === "বাকি";
-    p.innerHTML = `<div class="type-selector"><button class="type-btn ${isSale ? "active-green" : "inactive-red"}" id="tx-due"><i class="fa-solid fa-cart-shopping"></i> বিক্রি করলাম</button><button class="type-btn ${!isSale ? "active-green" : "inactive-red"}" id="tx-paid"><i class="fa-solid fa-hand-holding-dollar"></i> বাকি আদায়</button></div><div class="form-group"><label class="form-label">গ্রাহক সার্চ:</label><input class="form-input" id="tx-customer-search" type="search" placeholder="নাম / মোবাইল"></div><div class="form-group"><label class="form-label">গ্রাহক নির্বাচন:</label><select class="form-input" id="tx-customer">${db.customers.length ? db.customers.map((c) => `<option value="${esc(c.id)}" ${selected()?.id === c.id ? "selected" : ""}>${esc(c.name)}</option>`).join("") : '<option value="">কোনো গ্রাহক নেই</option>'}</select></div><button type="button" class="btn btn-green" id="tx-add-customer" style="margin:-2px 0 10px"><i class="fa-solid fa-user-plus"></i> নতুন গ্রাহক যোগ করুন</button>${isSale ? "" : `<div class="form-group"><label class="form-label">জমার পরিমাণ (৳):</label><input class="form-input" id="tx-amount" type="number" min="1" step="1" inputmode="numeric" placeholder="টাকার পরিমাণ"></div>`}${isSale ? `<div class="tx-amount-row"><div class="form-group"><input class="form-input" id="tx-amount" type="number" min="1" step="1" inputmode="numeric" placeholder="বিক্রি করলাম"></div><div class="form-group"><input class="form-input" id="tx-initial-paid" type="number" min="0" step="1" inputmode="numeric" placeholder="জমা নিলাম"></div></div><div class="form-group" style="padding:10px;background:#f5f7fa;border-radius:8px"><span>অবশিষ্ট বাকি: </span><strong id="tx-remaining">৳ 0</strong></div>` : ""}<div class="tx-description-field"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i><textarea id="tx-note" rows="1" aria-label="লেনদেনের বিবরণ" placeholder="বিবরণ"></textarea></div>${
+    const transactionCustomers = isSale
+      ? db.customers
+      : db.customers.filter((customer) => (Number(customerTotals(customer.id).due) || 0) > 0);
+    const currentCustomerId = String(selected()?.id || "");
+    const transactionCustomerOptions = transactionCustomers.length
+      ? transactionCustomers.map((customer) => `<option value="${esc(customer.id)}" ${String(customer.id) === currentCustomerId ? "selected" : ""}>${esc(customer.name)}</option>`).join("")
+      : '<option value="">বকেয়া আছে এমন গ্রাহক নেই</option>';
+    p.innerHTML = `<div class="type-selector"><button class="type-btn ${isSale ? "active-green" : "inactive-red"}" id="tx-due"><i class="fa-solid fa-cart-shopping"></i> বিক্রি করলাম</button><button class="type-btn ${!isSale ? "active-green" : "inactive-red"}" id="tx-paid"><i class="fa-solid fa-hand-holding-dollar"></i> বাকি আদায়</button></div><div class="form-group"><label class="form-label">গ্রাহক সার্চ:</label><input class="form-input" id="tx-customer-search" type="search" placeholder="নাম / মোবাইল"></div><div class="form-group"><label class="form-label">গ্রাহক নির্বাচন:</label><select class="form-input" id="tx-customer">${transactionCustomerOptions}</select></div>${isSale ? '<button type="button" class="btn btn-green" id="tx-add-customer" style="margin:-2px 0 10px"><i class="fa-solid fa-user-plus"></i> নতুন গ্রাহক যোগ করুন</button>' : '<div class="payment-header" id="tx-selected-customer-card" style="margin-top:8px"><div class="profile-avatar-small" id="tx-selected-customer-avatar"><i class="fa-solid fa-user"></i></div><div class="payment-user-info"><div class="name" id="tx-selected-customer-name">গ্রাহক নির্বাচন করুন</div><div class="due-text" id="tx-selected-customer-phone">মোবাইল নম্বর নেই</div></div></div><div class="payment-amount-box" id="tx-selected-customer-due">বকেয়ার পরিমাণ: ৳ ০</div>'}${isSale ? "" : `<div class="form-group"><label class="form-label">জমার পরিমাণ (৳):</label><input class="form-input" id="tx-amount" type="number" min="1" step="1" inputmode="numeric" placeholder="টাকার পরিমাণ"></div>`}${isSale ? `<div class="tx-amount-row"><div class="form-group"><input class="form-input" id="tx-amount" type="number" min="1" step="1" inputmode="numeric" placeholder="বিক্রি করলাম"></div><div class="form-group"><input class="form-input" id="tx-initial-paid" type="number" min="0" step="1" inputmode="numeric" placeholder="জমা নিলাম"></div></div><div class="form-group" style="padding:10px;background:#f5f7fa;border-radius:8px"><span>অবশিষ্ট বাকি: </span><strong id="tx-remaining">৳ 0</strong></div>` : ""}<div class="tx-description-field"><i class="fa-regular fa-pen-to-square" aria-hidden="true"></i><textarea id="tx-note" rows="1" aria-label="লেনদেনের বিবরণ" placeholder="বিবরণ"></textarea></div>${
       isSale
         ? `<div class="tx-meta-actions"><button type="button" class="tx-meta-btn" id="tx-date-button"><i class="fa-solid fa-calendar-days"></i><span id="tx-date-label">${(() => {
             const d = new Date();
@@ -871,12 +878,44 @@ function printLedger() {
           80,
         );
       };
+    const updateCollectionCustomerCard = () => {
+      if (isSale) return;
+      const customer = transactionCustomers.find((item) => String(item.id) === String(customerSelect?.value || ""));
+      const avatarElement = document.getElementById("tx-selected-customer-avatar");
+      const nameElement = document.getElementById("tx-selected-customer-name");
+      const phoneElement = document.getElementById("tx-selected-customer-phone");
+      const dueElement = document.getElementById("tx-selected-customer-due");
+      if (customer) {
+        if (avatarElement) {
+          avatarElement.innerHTML = avatar(customer.photo);
+          const photo = avatarElement.querySelector("img");
+          if (photo) {
+            photo.style.width = "100%";
+            photo.style.height = "100%";
+            photo.style.objectFit = "cover";
+            photo.style.borderRadius = "50%";
+          }
+        }
+        if (nameElement) nameElement.textContent = customer.name || "নাম নেই";
+        if (phoneElement) phoneElement.textContent = customer.phone || "মোবাইল নম্বর নেই";
+        if (dueElement) dueElement.textContent = "বকেয়ার পরিমাণ: " + money(customerTotals(customer.id).due);
+      } else {
+        if (avatarElement) avatarElement.innerHTML = '<i class="fa-solid fa-user"></i>';
+        if (nameElement) nameElement.textContent = "গ্রাহক নির্বাচন করুন";
+        if (phoneElement) phoneElement.textContent = "মোবাইল নম্বর নেই";
+        if (dueElement) dueElement.textContent = "বকেয়ার পরিমাণ: ৳ ০";
+      }
+    };
+    if (!isSale && customerSelect) {
+      customerSelect.addEventListener("change", updateCollectionCustomerCard);
+      updateCollectionCustomerCard();
+    }
     if (customerSearch && customerSelect) {
       let filteringCustomers = false;
       customerSearch.addEventListener("input", () => {
         const q = customerSearch.value.trim().toLocaleLowerCase();
         const current = customerSelect.value;
-        const matches = db.customers.filter(
+        const matches = transactionCustomers.filter(
           (c) =>
             (c.name || "").toLocaleLowerCase().includes(q) ||
             (c.phone || "").replace(/\\D/g, "").includes(q.replace(/\\D/g, "")),

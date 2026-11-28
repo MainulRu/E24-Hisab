@@ -1371,20 +1371,22 @@ function printLedger() {
         if (!selectedId) return;
         db.selectedCustomerId = selectedId;
         if (filteringCustomers) {
-          const customer = db.customers.find(
-            (item) => String(item.id) === String(selectedId),
-          );
           const balance = customerTotals(selectedId);
           const balanceElement = document.querySelector("#page-3 .e24-ref-balance strong");
           if (balanceElement)
             balanceElement.textContent =
               balance.due > 0
-                ? "বাকি " + money(balance.due)
+                ? "পাবো " + money(balance.due)
                 : balance.advance > 0
                   ? "অগ্রিম " + money(balance.advance)
                   : "হিসাব পরিশোধিত";
-          const qrLink = document.getElementById("e24-ref-payment-link");
-          if (qrLink && customer) qrLink.href = qrLink.href;
+          document.querySelectorAll("#page-3 [data-payment-qr-index]").forEach((image) => {
+            const item = paymentQrItems[Number(image.dataset.paymentQrIndex)];
+            if (item) image.src = paymentQrUrl(item, balance.due);
+          });
+          const demoAmount = document.getElementById("e24-demo-payment-amount");
+          if (demoAmount)
+            demoAmount.textContent = "পরীক্ষার পরিমাণ: " + money(balance.due);
           if (remaining) remaining.textContent = money(balance.due);
           return;
         }

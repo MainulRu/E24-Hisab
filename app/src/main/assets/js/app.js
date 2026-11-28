@@ -1374,8 +1374,9 @@ function printLedger() {
                 (c.phone || "").replace(/\\D/g, "").includes(q.replace(/\\D/g, "")),
             )
           : db.customers;
-        renderCustomerOptions(matches, "");
-        db.selectedCustomerId = "";
+        const autoSelectedId = q ? String(matches[0]?.id || "") : "";
+        renderCustomerOptions(matches, autoSelectedId);
+        db.selectedCustomerId = autoSelectedId;
         filteringCustomers = true;
         customerSelect.dispatchEvent(new Event("change"));
         filteringCustomers = false;

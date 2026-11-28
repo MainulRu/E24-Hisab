@@ -928,30 +928,34 @@ function printLedger() {
     }
     if (customerSearch && customerSelect) {
       let filteringCustomers = false;
+      const renderCustomerOptions = (customers, selectedId = "") => {
+        customerSelect.innerHTML =
+          `<option value="">${customers.length ? "গ্রাহক নির্বাচন করুন" : "কোনো গ্রাহক পাওয়া যায়নি"}</option>` +
+          customers
+            .map(
+              (c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`,
+            )
+            .join("");
+        customerSelect.value = selectedId;
+      };
       customerSearch.addEventListener("input", () => {
         const q = customerSearch.value.trim().toLocaleLowerCase();
-        const current = customerSelect.value;
         const matches = transactionCustomers.filter(
           (c) =>
             (c.name || "").toLocaleLowerCase().includes(q) ||
             (c.phone || "").replace(/\\D/g, "").includes(q.replace(/\\D/g, "")),
         );
-        customerSelect.innerHTML = matches.length
-          ? matches
-              .map(
-                (c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`,
-              )
-              .join("")
-          : '<option value="">কোনো গ্রাহক পাওয়া যায়নি</option>';
-        if (matches.some((c) => c.id === current))
-          customerSelect.value = current;
-        else if (matches.length) customerSelect.value = matches[0].id;
+        renderCustomerOptions(matches);
         filteringCustomers = true;
         customerSelect.dispatchEvent(new Event("change"));
         filteringCustomers = false;
       });
       customerSelect.addEventListener("change", () => {
-        if (!filteringCustomers) customerSearch.value = "";
+        if (!filteringCustomers) {
+          const selectedId = customerSelect.value;
+          customerSearch.value = "";
+          renderCustomerOptions(transactionCustomers, selectedId);
+        }
       });
     }
     const amountField = document.getElementById("tx-amount"),

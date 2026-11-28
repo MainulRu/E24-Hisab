@@ -37,6 +37,25 @@ function e24RenderPaymentPage() {
       ? db.paymentSettings
       : {};
   const customers = Array.isArray(db && db.customers) ? db.customers : [];
+  const transactions = Array.isArray(db && db.transactions) ? db.transactions : [];
+  function getCustomerDue(customer) {
+    const customerTransactions = transactions.filter(function (tx) {
+      return String(tx.customerId) === String(customer.id);
+    });
+    let sales = 0, paid = 0;
+    customerTransactions.forEach(function (tx) {
+      if (tx.type === "বাকি") {
+        sales += Number(tx.amount) || 0;
+        paid += Number(tx.paid) || 0;
+      } else if (tx.type === "জমা") {
+        paid += Number(tx.amount) || 0;
+      }
+    });
+    return Math.max(0, sales - paid);
+  }
+  const customersWithDue = customers.filter(function (item) {
+    return getCustomerDue(item) > 0;
+  });
   const customerSelect = document.getElementById("e24-payment-customer-select");
   if (customerSelect) {
     const selectedId = db.selectedCustomerId ? String(db.selectedCustomerId) : "";
@@ -45,14 +64,13 @@ function e24RenderPaymentPage() {
     placeholder.value = "";
     placeholder.textContent = "গ্রাহক নির্বাচন করুন";
     customerSelect.appendChild(placeholder);
-    customers.forEach(function (item) {
+    customersWithDue.forEach(function (item) {
       const option = document.createElement("option");
       option.value = String(item.id);
-      option.textContent = String(item.name || "নাম নেই") +
-        (item.phone ? " — " + String(item.phone) : "");
+      option.textContent = String(item.name || "নাম নেই");
       customerSelect.appendChild(option);
     });
-    customerSelect.value = customers.some(function (item) {
+    customerSelect.value = customersWithDue.some(function (item) {
       return String(item.id) === selectedId;
     }) ? selectedId : "";
     if (customerSelect.dataset.bound !== "1") {
@@ -72,22 +90,7 @@ function e24RenderPaymentPage() {
   const phoneElement = document.getElementById("e24-payment-customer-phone");
   const dueElement = document.getElementById("e24-payment-customer-due");
   if (customer) {
-    const customerTransactions = (
-      Array.isArray(db.transactions) ? db.transactions : []
-    ).filter(function (tx) {
-      return String(tx.customerId) === String(customer.id);
-    });
-    let sales = 0,
-      paid = 0;
-    customerTransactions.forEach(function (tx) {
-      if (tx.type === "বাকি") {
-        sales += Number(tx.amount) || 0;
-        paid += Number(tx.paid) || 0;
-      } else if (tx.type === "জমা") {
-        paid += Number(tx.amount) || 0;
-      }
-    });
-    const due = Math.max(0, sales - paid);
+    const due = getCustomerDue(customer);
     const moneyText = "৳ " + due.toLocaleString("en-IN");
     const amountInput = document.getElementById("e24-payment-amount");
     const amountHint = document.getElementById("e24-payment-amount-hint");

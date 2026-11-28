@@ -1182,12 +1182,14 @@ function printLedger() {
       }
     };
   }
-  function renderCustomerTransactionPage(type) {
+  function renderCustomerTransactionPage(type, explicitCustomerId = "") {
     db.txType = "বাকি";
     const p = document.getElementById("page-3");
     if (!p) return;
     const isSale = true;
-    const customer = selected();
+    const customer = explicitCustomerId
+      ? db.customers.find((item) => String(item.id) === String(explicitCustomerId)) || null
+      : null;
     const customerBalance = customer
       ? customerTotals(customer.id)
       : { due: 0, advance: 0 };
@@ -1358,17 +1360,29 @@ function printLedger() {
                 (c.phone || "").replace(/\\D/g, "").includes(q.replace(/\\D/g, "")),
             )
           : db.customers;
-        const selectedId = q
-          ? String(matches[0]?.id || "")
-          : customerSelect.value;
-        renderCustomerOptions(matches, selectedId);
+        renderCustomerOptions(matches, "");
+        db.selectedCustomerId = "";
         filteringCustomers = true;
         customerSelect.dispatchEvent(new Event("change"));
         filteringCustomers = false;
       });
       customerSelect.addEventListener("change", () => {
         const selectedId = customerSelect.value;
-        if (!selectedId) return;
+        if (!selectedId) {
+          if (filteringCustomers) {
+            const balance = { due: 0, advance: 0 };
+            const balanceElement = document.querySelector("#page-3 .e24-ref-balance strong");
+            if (balanceElement) balanceElement.textContent = "হিসাব পরিশোধিত";
+            document.querySelectorAll("#page-3 [data-payment-qr-index]").forEach((image) => {
+              const item = paymentQrItems[Number(image.dataset.paymentQrIndex)];
+              if (item) image.src = paymentQrUrl(item, balance.due);
+            });
+            const demoAmount = document.getElementById("e24-demo-payment-amount");
+            if (demoAmount) demoAmount.textContent = "পরীক্ষার পরিমাণ: " + money(balance.due);
+            if (remaining) remaining.textContent = money(balance.due);
+          }
+          return;
+        }
         db.selectedCustomerId = selectedId;
         if (filteringCustomers) {
           const balance = customerTotals(selectedId);
@@ -1391,7 +1405,7 @@ function printLedger() {
           return;
         }
         customerSearch.value = "";
-        renderCustomerTransactionPage("বাকি");
+        renderCustomerTransactionPage("বাকি", selectedId);
       });
     }
     const amountField = document.getElementById("tx-amount"),

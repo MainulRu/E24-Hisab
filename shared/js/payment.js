@@ -73,6 +73,7 @@ function e24RenderPaymentPage() {
     customerSelect.value = customersWithDue.some(function (item) {
       return String(item.id) === selectedId;
     }) ? selectedId : "";
+    if (!customerSelect.value && selectedId) db.selectedCustomerId = "";
     if (customerSelect.dataset.bound !== "1") {
       customerSelect.addEventListener("change", function () {
         db.selectedCustomerId = this.value || "";

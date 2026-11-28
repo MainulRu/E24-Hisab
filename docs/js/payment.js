@@ -73,9 +73,14 @@ function e24RenderPaymentPage() {
         );
       })
     : customersWithDue;
+  // Live search previews the first matching customer; clearing search resets selection.
+  const liveSelectedId = searchQuery && matchingCustomers.length
+    ? String(matchingCustomers[0].id)
+    : "";
+  db.selectedCustomerId = liveSelectedId;
   const customerSelect = document.getElementById("e24-payment-customer-select");
   if (customerSelect) {
-    const selectedId = db.selectedCustomerId ? String(db.selectedCustomerId) : "";
+    const selectedId = liveSelectedId;
     customerSelect.textContent = "";
     const placeholder = document.createElement("option");
     placeholder.value = "";
@@ -215,34 +220,8 @@ function e24RenderPaymentPage() {
   }
 }
 function e24FilterPaymentCustomers(value) {
-  const query = String(value || "").trim().toLocaleLowerCase();
-  const customers = Array.isArray(db && db.customers) ? db.customers : [];
-  const transactions = Array.isArray(db && db.transactions) ? db.transactions : [];
-  function dueFor(customer) {
-    if (typeof window.customerTotals === "function") {
-      const totals = window.customerTotals(customer.id);
-      if (totals && Number.isFinite(Number(totals.due)))
-        return Math.max(0, Number(totals.due));
-    }
-    let sales = 0, paid = 0;
-    transactions.forEach(function (tx) {
-      if (String(tx.customerId) !== String(customer.id)) return;
-      if (tx.type === "বাকি") {
-        sales += Number(tx.amount) || 0;
-        paid += Number(tx.paid) || 0;
-      } else if (tx.type === "জমা") {
-        paid += Number(tx.amount) || 0;
-      }
-    });
-    return Math.max(0, sales - paid);
-  }
-  const matches = customers.filter(function (customer) {
-    if (dueFor(customer) <= 0) return false;
-    return !query ||
-      String(customer.name || "").toLocaleLowerCase().includes(query) ||
-      String(customer.phone || "").toLocaleLowerCase().includes(query);
-  });
-  db.selectedCustomerId = query && matches.length ? String(matches[0].id) : "";
+  const search = document.getElementById("e24-payment-customer-search");
+  if (search && search.value !== String(value || "")) search.value = String(value || "");
   e24RenderPaymentPage();
 }
 window.e24FilterPaymentCustomers = e24FilterPaymentCustomers;

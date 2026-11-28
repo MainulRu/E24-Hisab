@@ -933,7 +933,8 @@ function printLedger() {
                 (c.phone || "").replace(/\\D/g, "").includes(q.replace(/\\D/g, "")),
             )
           : transactionCustomers;
-        renderCustomerOptions(matches, "");
+        const autoSelectedId = q ? String(matches[0]?.id || "") : "";
+        renderCustomerOptions(matches, autoSelectedId);
         filteringCustomers = true;
         customerSelect.dispatchEvent(new Event("change"));
         filteringCustomers = false;

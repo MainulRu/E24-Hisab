@@ -65,15 +65,17 @@ function e24RenderPaymentPage() {
   const searchQuery = String(customerSearch ? customerSearch.value || "" : "")
     .trim()
     .toLocaleLowerCase();
+  const searchDigits = searchQuery.replace(/\\D/g, "");
   const matchingCustomers = searchQuery
     ? customersWithDue.filter(function (item) {
-        return (
-          String(item.name || "").toLocaleLowerCase().includes(searchQuery) ||
-          String(item.phone || "").toLocaleLowerCase().includes(searchQuery)
-        );
+        const name = String(item.name || "").toLocaleLowerCase();
+        const phone = String(item.phone || "").toLocaleLowerCase();
+        const phoneDigits = phone.replace(/\\D/g, "");
+        return name.includes(searchQuery) ||
+          phone.includes(searchQuery) ||
+          (searchDigits && phoneDigits.includes(searchDigits));
       })
     : customersWithDue;
-  // Live search previews the first matching customer; clearing search resets selection.
   const previousSelectedId = db.selectedCustomerId ? String(db.selectedCustomerId) : "";
   const liveSelectedId = searchQuery
     ? (matchingCustomers.some(function (item) {
@@ -99,7 +101,7 @@ function e24RenderPaymentPage() {
       option.textContent = String(item.name || "নাম নেই");
       customerSelect.appendChild(option);
     });
-    customerSelect.value = matchingCustomers.some(function (item) {
+    customerSelect.value = customersWithDue.some(function (item) {
       return String(item.id) === selectedId;
     }) ? selectedId : "";
     if (!customerSelect.value && selectedId) db.selectedCustomerId = "";

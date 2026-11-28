@@ -61,7 +61,35 @@ function e24RenderPaymentPage() {
   const customersWithDue = customers.filter(function (item) {
     return getCustomerDue(item) > 0;
   });
+  const customerSearch = document.getElementById("e24-payment-customer-search");
+  const searchQuery = String(customerSearch ? customerSearch.value || "" : "")
+    .trim()
+    .toLocaleLowerCase();
+  const matchingCustomers = searchQuery
+    ? customersWithDue.filter(function (item) {
+        return (
+          String(item.name || "").toLocaleLowerCase().includes(searchQuery) ||
+          String(item.phone || "").toLocaleLowerCase().includes(searchQuery)
+        );
+      })
+    : customersWithDue;
   const customerSelect = document.getElementById("e24-payment-customer-select");
+  if (customerSearch && customerSearch.dataset.bound !== "1") {
+    customerSearch.addEventListener("input", function () {
+      const query = String(this.value || "").trim().toLocaleLowerCase();
+      const matches = query
+        ? customersWithDue.filter(function (item) {
+            return (
+              String(item.name || "").toLocaleLowerCase().includes(query) ||
+              String(item.phone || "").toLocaleLowerCase().includes(query)
+            );
+          })
+        : customersWithDue;
+      db.selectedCustomerId = query && matches.length ? String(matches[0].id) : "";
+      e24RenderPaymentPage();
+    });
+    customerSearch.dataset.bound = "1";
+  }
   if (customerSelect) {
     const selectedId = db.selectedCustomerId ? String(db.selectedCustomerId) : "";
     customerSelect.textContent = "";
@@ -69,13 +97,13 @@ function e24RenderPaymentPage() {
     placeholder.value = "";
     placeholder.textContent = "গ্রাহক নির্বাচন করুন";
     customerSelect.appendChild(placeholder);
-    customersWithDue.forEach(function (item) {
+    matchingCustomers.forEach(function (item) {
       const option = document.createElement("option");
       option.value = String(item.id);
       option.textContent = String(item.name || "নাম নেই");
       customerSelect.appendChild(option);
     });
-    customerSelect.value = customersWithDue.some(function (item) {
+    customerSelect.value = matchingCustomers.some(function (item) {
       return String(item.id) === selectedId;
     }) ? selectedId : "";
     if (!customerSelect.value && selectedId) db.selectedCustomerId = "";

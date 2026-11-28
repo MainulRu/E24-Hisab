@@ -74,8 +74,15 @@ function e24RenderPaymentPage() {
       })
     : customersWithDue;
   // Live search previews the first matching customer; clearing search resets selection.
-  const liveSelectedId = searchQuery && matchingCustomers.length
-    ? String(matchingCustomers[0].id)
+  const previousSelectedId = db.selectedCustomerId ? String(db.selectedCustomerId) : "";
+  const liveSelectedId = searchQuery
+    ? (matchingCustomers.some(function (item) {
+        return String(item.id) === previousSelectedId;
+      })
+        ? previousSelectedId
+        : matchingCustomers.length
+          ? String(matchingCustomers[0].id)
+          : "")
     : "";
   db.selectedCustomerId = liveSelectedId;
   const customerSelect = document.getElementById("e24-payment-customer-select");

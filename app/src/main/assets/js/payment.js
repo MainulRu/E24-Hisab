@@ -65,12 +65,12 @@ function e24RenderPaymentPage() {
   const searchQuery = String(customerSearch ? customerSearch.value || "" : "")
     .trim()
     .toLocaleLowerCase();
-  const searchDigits = searchQuery.replace(/\\D/g, "");
+  const searchDigits = searchQuery.replace(/\D/g, "");
   const matchingCustomers = searchQuery
     ? customersWithDue.filter(function (item) {
         const name = String(item.name || "").toLocaleLowerCase();
         const phone = String(item.phone || "").toLocaleLowerCase();
-        const phoneDigits = phone.replace(/\\D/g, "");
+        const phoneDigits = phone.replace(/\D/g, "");
         return name.includes(searchQuery) ||
           phone.includes(searchQuery) ||
           (searchDigits && phoneDigits.includes(searchDigits));

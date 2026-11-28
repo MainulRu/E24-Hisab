@@ -923,30 +923,62 @@ function printLedger() {
       };
       customerSearch.addEventListener("input", () => {
         const q = customerSearch.value.trim().toLocaleLowerCase();
-        const digits = q.replace(/\\D/g, "");
-        const matches = transactionCustomers.filter((c) =>
-          (c.name || "").toLocaleLowerCase().includes(q) ||
-          (digits && (c.phone || "").replace(/\\D/g, "").includes(digits))
-        );
-        customerSelect.innerHTML = (!isSale ? '<option value="">গ্রাহক নির্বাচন করুন</option>' : "") +
-          (matches.length
+        if (isSale) {
+          const current = customerSelect.value;
+          const digits = q.replace(/\D/g, "");
+          const matches = transactionCustomers.filter((c) =>
+            (c.name || "").toLocaleLowerCase().includes(q) ||
+            (digits && (c.phone || "").replace(/\D/g, "").includes(digits))
+          );
+          customerSelect.innerHTML = matches.length
             ? matches.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")
-            : '<option value="">কোনো গ্রাহক পাওয়া যায়নি</option>');
-        customerSelect.value = "";
+            : '<option value="">কোনো গ্রাহক পাওয়া যায়নি</option>';
+          if (matches.some((c) => String(c.id) === String(current)))
+            customerSelect.value = current;
+          else if (matches.length)
+            customerSelect.value = String(matches[0].id);
+          filteringCustomers = true;
+          customerSelect.dispatchEvent(new Event("change"));
+          filteringCustomers = false;
+          hideCustomerSuggestions();
+          return;
+        }
+
+        const digits = q.replace(/\D/g, "");
+        const matches = q ? transactionCustomers.filter((c) =>
+          (c.name || "").toLocaleLowerCase().includes(q) ||
+          (digits && (c.phone || "").replace(/\D/g, "").includes(digits))
+        ) : [];
+
+        customerSelect.innerHTML = '<option value="">গ্রাহক নির্বাচন করুন</option>' +
+          matches.map((c) => {
+            const duplicateName = matches.filter((x) =>
+              (x.name || "").toLocaleLowerCase() === (c.name || "").toLocaleLowerCase()
+            ).length > 1;
+            const label = duplicateName && c.phone ? `${c.name} — ${c.phone}` : c.name;
+            return `<option value="${esc(c.id)}">${esc(label)}</option>`;
+          }).join("") ||
+          '<option value="">কোনো গ্রাহক পাওয়া যায়নি</option>';
+
+        // Restore the previous behavior: automatically select the first match.
+        customerSelect.value = matches.length ? String(matches[0].id) : "";
         filteringCustomers = true;
         customerSelect.dispatchEvent(new Event("change"));
         filteringCustomers = false;
+
         if (!suggestionBox || !q) {
           hideCustomerSuggestions();
           return;
         }
         suggestionBox.innerHTML = matches.length
-          ? matches.map((c) => `<button type="button" data-customer-id="${esc(c.id)}" style="display:block;width:100%;padding:10px 12px;text-align:left;border:0;border-bottom:1px solid #eee;background:#fff;color:#222;font:inherit">${esc(c.name)}${c.phone ? ` <small style="color:#777">(${esc(c.phone)})</small>` : ""}</button>`).join("")
+          ? matches.map((c, index) => `<button type="button" data-customer-id="${esc(c.id)}" style="display:block;width:100%;padding:10px 12px;text-align:left;border:0;border-bottom:1px solid #eee;background:${index === 0 ? "#f0f8f2" : "#fff"};color:#222;font:inherit">${esc(c.name)}${c.phone ? ` <small style="color:#777">(${esc(c.phone)})</small>` : ""}${index === 0 ? ' <small style="color:#087a35">প্রথম মিল</small>' : ""}</button>`).join("")
           : '<div style="padding:10px 12px;color:#777">কোনো গ্রাহক পাওয়া যায়নি</div>';
         suggestionBox.style.display = "block";
       });
+
       if (suggestionBox) {
         suggestionBox.addEventListener("click", (event) => {
+          if (isSale) return;
           const option = event.target.closest("[data-customer-id]");
           if (!option) return;
           const customer = transactionCustomers.find((c) => String(c.id) === option.dataset.customerId);

@@ -61,15 +61,41 @@ function e24RenderPaymentPage() {
   const customersWithDue = customers.filter(function (item) {
     return getCustomerDue(item) > 0;
   });
+  const customerSearch = document.getElementById("e24-payment-customer-search");
+  const searchQuery = String(customerSearch ? customerSearch.value || "" : "")
+    .trim()
+    .toLocaleLowerCase();
+  const searchDigits = searchQuery.replace(/\\D/g, "");
+  const matchingCustomers = searchQuery
+    ? customersWithDue.filter(function (item) {
+        const name = String(item.name || "").toLocaleLowerCase();
+        const phone = String(item.phone || "").toLocaleLowerCase();
+        const phoneDigits = phone.replace(/\\D/g, "");
+        return name.includes(searchQuery) ||
+          phone.includes(searchQuery) ||
+          (searchDigits && phoneDigits.includes(searchDigits));
+      })
+    : customersWithDue;
+  const previousSelectedId = db.selectedCustomerId ? String(db.selectedCustomerId) : "";
+  const liveSelectedId = searchQuery
+    ? (matchingCustomers.some(function (item) {
+        return String(item.id) === previousSelectedId;
+      })
+        ? previousSelectedId
+        : matchingCustomers.length
+          ? String(matchingCustomers[0].id)
+          : "")
+    : "";
+  db.selectedCustomerId = liveSelectedId;
   const customerSelect = document.getElementById("e24-payment-customer-select");
   if (customerSelect) {
-    const selectedId = db.selectedCustomerId ? String(db.selectedCustomerId) : "";
+    const selectedId = liveSelectedId;
     customerSelect.textContent = "";
     const placeholder = document.createElement("option");
     placeholder.value = "";
     placeholder.textContent = "গ্রাহক নির্বাচন করুন";
     customerSelect.appendChild(placeholder);
-    customersWithDue.forEach(function (item) {
+    matchingCustomers.forEach(function (item) {
       const option = document.createElement("option");
       option.value = String(item.id);
       option.textContent = String(item.name || "নাম নেই");
@@ -202,6 +228,12 @@ function e24RenderPaymentPage() {
     addLine("পেমেন্ট তথ্য", "সরাসরি নগদ টাকা গ্রহণ করুন।");
   }
 }
+function e24FilterPaymentCustomers(value) {
+  const search = document.getElementById("e24-payment-customer-search");
+  if (search && search.value !== String(value || "")) search.value = String(value || "");
+  e24RenderPaymentPage();
+}
+window.e24FilterPaymentCustomers = e24FilterPaymentCustomers;
 window.e24RenderPaymentPage = e24RenderPaymentPage;
 async function e24SavePaymentSettings() {
   const paymentContext = window.E24PaymentContext;

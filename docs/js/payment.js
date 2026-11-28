@@ -74,22 +74,6 @@ function e24RenderPaymentPage() {
       })
     : customersWithDue;
   const customerSelect = document.getElementById("e24-payment-customer-select");
-  if (customerSearch && customerSearch.dataset.bound !== "1") {
-    customerSearch.addEventListener("input", function () {
-      const query = String(this.value || "").trim().toLocaleLowerCase();
-      const matches = query
-        ? customersWithDue.filter(function (item) {
-            return (
-              String(item.name || "").toLocaleLowerCase().includes(query) ||
-              String(item.phone || "").toLocaleLowerCase().includes(query)
-            );
-          })
-        : customersWithDue;
-      db.selectedCustomerId = query && matches.length ? String(matches[0].id) : "";
-      e24RenderPaymentPage();
-    });
-    customerSearch.dataset.bound = "1";
-  }
   if (customerSelect) {
     const selectedId = db.selectedCustomerId ? String(db.selectedCustomerId) : "";
     customerSelect.textContent = "";
@@ -230,6 +214,38 @@ function e24RenderPaymentPage() {
     addLine("পেমেন্ট তথ্য", "সরাসরি নগদ টাকা গ্রহণ করুন।");
   }
 }
+function e24FilterPaymentCustomers(value) {
+  const query = String(value || "").trim().toLocaleLowerCase();
+  const customers = Array.isArray(db && db.customers) ? db.customers : [];
+  const transactions = Array.isArray(db && db.transactions) ? db.transactions : [];
+  function dueFor(customer) {
+    if (typeof window.customerTotals === "function") {
+      const totals = window.customerTotals(customer.id);
+      if (totals && Number.isFinite(Number(totals.due)))
+        return Math.max(0, Number(totals.due));
+    }
+    let sales = 0, paid = 0;
+    transactions.forEach(function (tx) {
+      if (String(tx.customerId) !== String(customer.id)) return;
+      if (tx.type === "বাকি") {
+        sales += Number(tx.amount) || 0;
+        paid += Number(tx.paid) || 0;
+      } else if (tx.type === "জমা") {
+        paid += Number(tx.amount) || 0;
+      }
+    });
+    return Math.max(0, sales - paid);
+  }
+  const matches = customers.filter(function (customer) {
+    if (dueFor(customer) <= 0) return false;
+    return !query ||
+      String(customer.name || "").toLocaleLowerCase().includes(query) ||
+      String(customer.phone || "").toLocaleLowerCase().includes(query);
+  });
+  db.selectedCustomerId = query && matches.length ? String(matches[0].id) : "";
+  e24RenderPaymentPage();
+}
+window.e24FilterPaymentCustomers = e24FilterPaymentCustomers;
 window.e24RenderPaymentPage = e24RenderPaymentPage;
 async function e24SavePaymentSettings() {
   const paymentContext = window.E24PaymentContext;

@@ -949,10 +949,7 @@ function printLedger() {
                 (c.phone || "").replace(/\\D/g, "").includes(q.replace(/\\D/g, "")),
             )
           : transactionCustomers;
-        const selectedId = q
-          ? String(matches[0]?.id || "")
-          : customerSelect.value;
-        renderCustomerOptions(matches, selectedId);
+        renderCustomerOptions(matches, "");
         filteringCustomers = true;
         customerSelect.dispatchEvent(new Event("change"));
         filteringCustomers = false;

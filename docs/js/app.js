@@ -1338,28 +1338,56 @@ function printLedger() {
         );
       };
     if (customerSearch && customerSelect) {
-      customerSearch.addEventListener("input", () => {
-        const q = customerSearch.value.trim().toLocaleLowerCase();
-        const current = customerSelect.value;
-        const matches = db.customers.filter(
-          (c) =>
-            (c.name || "").toLocaleLowerCase().includes(q) ||
-            (c.phone || "").replace(/\\D/g, "").includes(q.replace(/\\D/g, "")),
-        );
+      let filteringCustomers = false;
+      const renderCustomerOptions = (customers, selectedId = "") => {
         customerSelect.innerHTML =
-          '<option value="">গ্রাহক নির্বাচন করুন</option>' +
-          matches
+          `<option value="">${customers.length ? "গ্রাহক নির্বাচন করুন" : "কোনো গ্রাহক পাওয়া যায়নি"}</option>` +
+          customers
             .map(
               (c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`,
             )
             .join("");
-        if (matches.some((c) => String(c.id) === String(current)))
-          customerSelect.value = current;
+        customerSelect.value = selectedId;
+      };
+      customerSearch.addEventListener("input", () => {
+        const q = customerSearch.value.trim().toLocaleLowerCase();
+        const matches = q
+          ? db.customers.filter(
+              (c) =>
+                (c.name || "").toLocaleLowerCase().includes(q) ||
+                (c.phone || "").replace(/\\D/g, "").includes(q.replace(/\\D/g, "")),
+            )
+          : db.customers;
+        const selectedId = q
+          ? String(matches[0]?.id || "")
+          : customerSelect.value;
+        renderCustomerOptions(matches, selectedId);
+        filteringCustomers = true;
+        customerSelect.dispatchEvent(new Event("change"));
+        filteringCustomers = false;
       });
       customerSelect.addEventListener("change", () => {
         const selectedId = customerSelect.value;
         if (!selectedId) return;
         db.selectedCustomerId = selectedId;
+        if (filteringCustomers) {
+          const customer = db.customers.find(
+            (item) => String(item.id) === String(selectedId),
+          );
+          const balance = customerTotals(selectedId);
+          const balanceElement = document.querySelector("#page-3 .e24-ref-balance strong");
+          if (balanceElement)
+            balanceElement.textContent =
+              balance.due > 0
+                ? "বাকি " + money(balance.due)
+                : balance.advance > 0
+                  ? "অগ্রিম " + money(balance.advance)
+                  : "হিসাব পরিশোধিত";
+          const qrLink = document.getElementById("e24-ref-payment-link");
+          if (qrLink && customer) qrLink.href = qrLink.href;
+          if (remaining) remaining.textContent = money(balance.due);
+          return;
+        }
         customerSearch.value = "";
         renderCustomerTransactionPage("বাকি");
       });

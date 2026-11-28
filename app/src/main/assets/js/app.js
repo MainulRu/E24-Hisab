@@ -940,12 +940,17 @@ function printLedger() {
       };
       customerSearch.addEventListener("input", () => {
         const q = customerSearch.value.trim().toLocaleLowerCase();
-        const matches = transactionCustomers.filter(
-          (c) =>
-            (c.name || "").toLocaleLowerCase().includes(q) ||
-            (c.phone || "").replace(/\\D/g, "").includes(q.replace(/\\D/g, "")),
-        );
-        renderCustomerOptions(matches);
+        const matches = q
+          ? transactionCustomers.filter(
+              (c) =>
+                (c.name || "").toLocaleLowerCase().includes(q) ||
+                (c.phone || "").replace(/\\D/g, "").includes(q.replace(/\\D/g, "")),
+            )
+          : transactionCustomers;
+        const selectedId = q
+          ? String(matches[0]?.id || "")
+          : customerSelect.value;
+        renderCustomerOptions(matches, selectedId);
         filteringCustomers = true;
         customerSelect.dispatchEvent(new Event("change"));
         filteringCustomers = false;

@@ -379,12 +379,8 @@ function e24TrackNewRechargeRequests(requests) {
   e24EnsureNotificationData();
   const meta = window.db.notificationMeta;
   if (!Array.isArray(meta.knownRechargeRequestIds)) {
-    meta.knownRechargeRequestIds = (requests || [])
-      .map((x) => String(x.id))
-      .filter(Boolean)
-      .slice(-200);
-    e24PersistNotificationState();
-    return;
+    // First load must also notify this Admin about requests already pending.
+    meta.knownRechargeRequestIds = [];
   }
   let changed = false;
   (requests || []).forEach((request) => {

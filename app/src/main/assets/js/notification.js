@@ -378,28 +378,25 @@ async function e24CheckRechargeStatusFromCloud() {
 function e24TrackNewRechargeRequests(requests) {
   e24EnsureNotificationData();
   const meta = window.db.notificationMeta;
-  if (!Array.isArray(meta.knownRechargeRequestIds)) {
-    // First load must also notify this Admin about requests already pending.
-    meta.knownRechargeRequestIds = [];
-  }
+  // Track actual deliveries separately from the old baseline list so pending
+  // requests skipped by an earlier first-load can still be delivered once.
+  if (!Array.isArray(meta.notifiedRechargeRequestIds))
+    meta.notifiedRechargeRequestIds = [];
   let changed = false;
   (requests || []).forEach((request) => {
     const requestId = String((request && request.id) || "");
-    if (!requestId || meta.knownRechargeRequestIds.includes(requestId)) return;
-    meta.knownRechargeRequestIds.push(requestId);
-    if (
-      e24QueueNotification(
-        "new-recharge-" + requestId,
-        "new-recharge-request",
-        "নতুন Recharge Request",
-        window.e24Money(request.amount) + " রিচার্জের নতুন Request এসেছে।",
-        "8",
-      )
-    )
-      changed = true;
+    if (!requestId || meta.notifiedRechargeRequestIds.includes(requestId)) return;
+    meta.notifiedRechargeRequestIds.push(requestId);
+    e24QueueNotification(
+      "new-recharge-" + requestId,
+      "new-recharge-request",
+      "নতুন Recharge Request",
+      window.e24Money(request.amount) + " রিচার্জের নতুন Request এসেছে।",
+      "8",
+    );
     changed = true;
   });
-  meta.knownRechargeRequestIds = meta.knownRechargeRequestIds.slice(-200);
+  meta.notifiedRechargeRequestIds = meta.notifiedRechargeRequestIds.slice(-200);
   if (changed) {
     e24PersistNotificationState();
     e24RenderNotifications();

@@ -1,0 +1,34 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "floral-mouse-c0eae24-hisab-otp",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-22",
+  "keep_vars": true,
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "OTP_DO",
+        "class_name": "OtpStorage"
+      }
+    ]
+  },
+  "exports": {
+    "OtpStorage": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  },
+  "d1_databases": [
+    {
+      "binding": "E24_HISAB_OTP_DB",
+      "database_name": "e24-hisab-otp-db",
+      "database_id": "dbf073dc-b80d-45e9-8b87-e169d8518ed0"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "OTP_STORE",
+      "id": "c342abae25cf46f89a715c590f4d0c49"
+    }
+  ]
+}

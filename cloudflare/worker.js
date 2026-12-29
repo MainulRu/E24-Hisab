@@ -18,6 +18,16 @@ function json(data, status = 200) {
   });
 }
 __name(json, "json");
+
+// Reject oversized POST bodies without rejecting valid numeric Content-Length headers.
+function limitRequestBody(request, maxBytes = 16 * 1024) {
+  const declaredLength = request.headers.get("Content-Length");
+  if (declaredLength !== null && (!/^\\d+$/.test(declaredLength) || Number(declaredLength) > maxBytes)) {
+    return json({ success: false, message: "Request body is too large." }, 413);
+  }
+  return null;
+}
+__name(limitRequestBody, "limitRequestBody");
 function generateOTP() {
   const array = new Uint32Array(1);
   const limit = Math.floor(4294967296 / 1e6) * 1e6;
@@ -865,6 +875,8 @@ var worker_default = {
         message: "Method not allowed."
       }, 405);
     }
+    const bodyLimitError = limitRequestBody(request);
+    if (bodyLimitError) return bodyLimitError;
     try {
       if (url.pathname === "/send-email-otp") {
         return await handleSendEmailOTP(

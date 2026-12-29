@@ -136,6 +136,32 @@ async function listDocs(env, token, path) {
   } while (pageToken);
   return all;
 }
+async function lookupAuthCreationTimes(env, token, uids) {
+  const createdAtByUid = {};
+  for (let i = 0; i < uids.length; i += 100) {
+    const batch = uids.slice(i, i + 100);
+    const url = "https://identitytoolkit.googleapis.com/v1/projects/" +
+      encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/accounts:lookup";
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({ localId: batch })
+    });
+    if (!res.ok) {
+      const raw = await res.text();
+      throw new Error("FIREBASE_AUTH_LOOKUP_FAILED_" + res.status + ": " + raw.slice(0, 300));
+    }
+    const data = await res.json();
+    for (const user of data.users || []) {
+      const raw = user.createdAt || user.metadata?.creationTime;
+      if (!raw) continue;
+      const date = /^[0-9]+$/.test(String(raw)) ? new Date(Number(raw)) : new Date(raw);
+      if (!Number.isNaN(date.getTime())) createdAtByUid[user.localId] = date.toISOString();
+    }
+  }
+  return createdAtByUid;
+}
+
 async function deleteDocumentTree(env, token, documentPath) {
   // Firestore documents can own subcollections; remove descendants first.
   const collections = await fs(env, token, documentPath + ":listCollectionIds", {
@@ -273,6 +299,15 @@ async function route(request, env) {
           const d = await fs(env, token, "users/" + encodeURIComponent(uid));
           users.push({ uid, profile: decodeFields(d.data.fields || {}) });
         } catch (e) { if (e.status !== 404) throw e; }
+      }
+      // Firebase Authentication metadata is authoritative for account creation dates.
+      // Keep profile.createdAt as a fallback for older/custom account records.
+      try {
+        const authCreatedAt = await lookupAuthCreationTimes(env, token, users.map(u => u.uid));
+        for (const user of users) user.createdAt = authCreatedAt[user.uid] || user.profile.createdAt || null;
+      } catch (e) {
+        console.error("Auth creation-time lookup failed:", e);
+        for (const user of users) user.createdAt = user.profile.createdAt || null;
       }
       return reply({ success: true, users }, 200, allowedOrigin);
     }

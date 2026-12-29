@@ -707,3 +707,33 @@ button,
 [hidden] {
   display: none !important;
 }
+
+/* Registered account statistics inside Admin Settings */
+.e24-account-stats-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px; margin-top: 12px;
+}
+.e24-account-stats-grid > div {
+  display: flex; flex-direction: column; gap: 5px; padding: 11px 9px;
+  border: 1px solid #d5e9dc; border-radius: 10px; background: #f1f8f3;
+}
+.e24-account-stats-grid span { color: #52665a; font-size: 11px; }
+.e24-account-stats-grid strong { color: #087a35; font-size: 22px; line-height: 1.2; }
+.e24-latest-accounts { display: grid; gap: 8px; margin-top: 8px; }
+.e24-latest-account {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px; border: 1px solid #e2e8e4; border-radius: 9px; background: #fff;
+}
+.e24-latest-account > div { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+.e24-latest-account strong { color: #24352a; font-size: 12px; overflow-wrap: anywhere; }
+.e24-latest-account span, .e24-latest-account time {
+  color: #64748b; font-size: 10px; overflow-wrap: anywhere;
+}
+.e24-latest-account time { flex: 0 0 auto; text-align: right; }
+@media (max-width: 380px) {
+  .e24-account-stats-grid { gap: 5px; }
+  .e24-account-stats-grid > div { padding: 9px 6px; }
+  .e24-account-stats-grid strong { font-size: 19px; }
+  .e24-latest-account { align-items: flex-start; flex-direction: column; }
+  .e24-latest-account time { text-align: left; }
+}

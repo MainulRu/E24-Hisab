@@ -3742,12 +3742,17 @@ function printLedger() {
     try {
       const result = await e24AdminApi("/admin/users");
       e24AdminUsersCache = (result.users || [])
-        .map((u) => ({ uid: u.uid, data: u.profile || {} }))
+        .map((u) => ({
+          uid: u.uid,
+          data: u.profile || {},
+          createdAt: u.createdAt || u.profile?.createdAt || null,
+        }))
         .sort((a, b) =>
           String(a.data.name || a.data.email || "").localeCompare(
             String(b.data.name || b.data.email || ""),
           ),
         );
+      e24RenderAccountStats();
       const target = activeDataUid || currentUser.uid;
       select.innerHTML = "";
       e24AdminUsersCache.forEach((u) => {
@@ -3771,6 +3776,61 @@ function printLedger() {
           "ব্যবহারকারীর তালিকা পাওয়া যায়নি। Admin API / অনুমতি পরীক্ষা করুন।";
       throw err;
     }
+  }
+  function e24RenderAccountStats() {
+    const stats = document.getElementById("e24-account-stats"),
+      latest = document.getElementById("e24-latest-accounts"),
+      status = document.getElementById("e24-account-stats-status");
+    if (!stats || !latest || !isAdmin) return;
+    const dateParts = (date, options) =>
+      Object.fromEntries(new Intl.DateTimeFormat("en", {
+        timeZone: "Asia/Dhaka", ...options,
+      }).formatToParts(date).map((part) => [part.type, part.value]));
+    const nowParts = dateParts(new Date(), {
+        year: "numeric", month: "2-digit", day: "2-digit",
+      }),
+      today = nowParts.year + "-" + nowParts.month + "-" + nowParts.day,
+      month = nowParts.year + "-" + nowParts.month,
+      dated = e24AdminUsersCache
+        .map((u) => ({
+          ...u,
+          createdDate: u.createdAt ? new Date(u.createdAt) : null,
+        }))
+        .filter((u) => u.createdDate && !Number.isNaN(u.createdDate.getTime())),
+      todayCount = dated.filter((u) => {
+        const p = dateParts(u.createdDate, {
+          year: "numeric", month: "2-digit", day: "2-digit",
+        });
+        return p.year + "-" + p.month + "-" + p.day === today;
+      }).length,
+      monthCount = dated.filter((u) => {
+        const p = dateParts(u.createdDate, {
+          year: "numeric", month: "2-digit",
+        });
+        return p.year + "-" + p.month === month;
+      }).length,
+      formatDate = (date) => new Intl.DateTimeFormat("bn-BD", {
+        timeZone: "Asia/Dhaka", year: "numeric", month: "short",
+        day: "numeric", hour: "numeric", minute: "2-digit",
+      }).format(date);
+    stats.innerHTML =
+      '<div><span>মোট অ্যাকাউন্ট</span><strong>' + e24AdminUsersCache.length +
+      '</strong></div><div><span>আজ তৈরি</span><strong>' + todayCount +
+      '</strong></div><div><span>এই মাসে তৈরি</span><strong>' + monthCount +
+      '</strong></div>';
+    const newest = dated.sort((a, b) => b.createdDate - a.createdDate).slice(0, 8);
+    latest.innerHTML = newest.length
+      ? newest.map((u) =>
+          '<div class="e24-latest-account"><div><strong>' +
+          esc(u.data.name || "নাম দেওয়া হয়নি") + '</strong><span>' +
+          esc(u.data.email || "ইমেইল পাওয়া যায়নি") +
+          '</span></div><time>' + esc(formatDate(u.createdDate)) +
+          '</time></div>'
+        ).join("")
+      : '<div class="sms-wallet-note">নিবন্ধনের তারিখ পাওয়া যায়নি।</div>';
+    if (status) status.textContent =
+      "মোট " + e24AdminUsersCache.length + "টি অ্যাকাউন্ট · তারিখসহ " +
+      dated.length + "টি অ্যাকাউন্ট";
   }
   function e24AdminUpdateSummary() {
     const box = document.getElementById("e24-admin-user-summary");

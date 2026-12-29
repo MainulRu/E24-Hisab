@@ -40,15 +40,15 @@ jobs:
           grep -q "verify-email-change-otp" worker.js
           grep -q "forgot-password/reset" worker.js
           grep -q "limitRequestBody" worker.js
-          if grep -Fq '/^\\\\d+$/' worker.js; then
+          if grep -Fq '/^\\d+$/' worker.js; then
             echo "::error::Blocked: Content-Length regex still contains the incorrect escaped pattern."
             exit 1
           fi
-          grep -Fq '/^\\d+$/' worker.js || {
+          grep -Fq '/^\d+$/' worker.js || {
             echo "::error::Content-Length numeric validation regex is missing."
             exit 1
           }
-          node --check worker.js
+          node --check --input-type=module < worker.js
 
       - name: Deploy with Wrangler
         working-directory: cloudflare

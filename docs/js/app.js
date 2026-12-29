@@ -3863,7 +3863,7 @@ function printLedger() {
     try {
       data = await response.json();
     } catch (_) {}
-    if (!response.ok || data.success === false)
+    if (!response.ok)
       throw new Error(
         data.error ||
           data.message ||

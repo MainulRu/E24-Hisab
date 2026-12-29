@@ -4347,6 +4347,9 @@ function printLedger() {
       document.getElementById("e24-admin-panel").hidden = !(
         isMainAdmin || e24AdminRole === "full"
       );
+      const accountStatsPanel = document.getElementById("e24-account-stats-panel");
+      if (accountStatsPanel)
+        accountStatsPanel.hidden = !(isMainAdmin || e24AdminRole === "full");
       try {
         e24Diagnostic("profile-read-start", { path: "users/{uid}" });
         const profile = e24Store.collection("users").doc(user.uid);

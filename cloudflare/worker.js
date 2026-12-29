@@ -22,7 +22,7 @@ __name(json, "json");
 // Reject oversized POST bodies without rejecting valid numeric Content-Length headers.
 function limitRequestBody(request, maxBytes = 16 * 1024) {
   const declaredLength = request.headers.get("Content-Length");
-  if (declaredLength !== null && (!/^\\d+$/.test(declaredLength) || Number(declaredLength) > maxBytes)) {
+  if (declaredLength !== null && (!/^\d+$/.test(declaredLength) || Number(declaredLength) > maxBytes)) {
     return json({ success: false, message: "Request body is too large." }, 413);
   }
   return null;
